@@ -8,14 +8,7 @@ import {
 import { showToast } from "./UI/toast.js";
 import { editableMetaField, editableTextField } from "./UI/editableFields.js";
 import { escHTML, formatDate } from "./utils/utils.js";
-
-const SITE_LABELS = {
-  indeed: "Indeed",
-  linkedin: "LinkedIn",
-  greenhouse: "Greenhouse",
-  ashby: "Ashby",
-  ziprecruiter: "ZipRecruiter",
-};
+import { SITE_LABELS } from "./utils/globals.js";
 
 let jobInfo = null;
 let excelColumns = [];
@@ -321,9 +314,6 @@ function handlePanelClick(event) {
       break;
     case "save-settings":
       saveSettings().then(() => showToast("Settings saved"));
-      break;
-    case "copy-text":
-      copyText(actionEl.dataset.text || "");
       break;
     case "edit-field":
       editingField = actionEl.dataset.field;
