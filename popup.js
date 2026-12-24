@@ -45,6 +45,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadCurrentJob();
 });
 
+async function injectContentScripts(tabId) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: [
+      "urlUtils.js",
+      "jobsites/JobScraper.js",
+      "jobsites/IndeedScraper.js",
+      "jobsites/LinkedInScraper.js",
+      "jobsites/GreenhouseScraper.js",
+      "jobsites/AshbyScraper.js",
+      "jobsites/ZipRecruiterScraper.js",
+      "content.js",
+    ],
+  });
+}
+
 /**
  * Query the active tab, determine whether it's a supported job URL, and
  * either request job info from the content script or render a helpful panel.
@@ -86,19 +102,7 @@ async function loadCurrentJob() {
       action: "getInitialized",
     });
   } catch (e) {
-    await chrome.scripting.executeScript({
-      target: { tabId: currentTab.id },
-      files: [
-        "urlUtils.js",
-        "jobsites/JobScraper.js",
-        "jobsites/IndeedScraper.js",
-        "jobsites/LinkedInScraper.js",
-        "jobsites/GreenhouseScraper.js",
-        "jobsites/AshbyScraper.js",
-        "jobsites/ZipRecruiterScraper.js",
-        "content.js",
-      ],
-    });
+    await injectContentScripts(currentTab.id);
   }
 
   jobInfo = await chrome.tabs.sendMessage(currentTab.id, {
