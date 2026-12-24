@@ -146,6 +146,7 @@ function renderSnapTab() {
   const { site, title, company, location, salary, cleanUrl } = jobInfo;
   const label = SITE_LABELS[site] || site;
 
+  // FUTURE TODO: 3 location parameters, can cut it down, maybe make a new type/object
   const locationHTML = editableMetaField(
     editingField,
     "location",
