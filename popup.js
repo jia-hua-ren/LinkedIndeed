@@ -1,4 +1,13 @@
 // popup.js — Linked, Indeed! popup logic
+import {
+  renderUnsupported,
+  renderNotAJobPage,
+  renderUnknownError,
+  renderTabs,
+} from "./UI/renderStatesHTML.js";
+import { showToast } from "./UI/toast.js";
+import { editableMetaField, editableTextField } from "./UI/editableFields.js";
+import { escHTML, formatDate } from "./utils/utils.js";
 
 const SITE_LABELS = {
   indeed: "Indeed",
@@ -51,20 +60,20 @@ async function loadCurrentJob() {
   // catch chrome newtab which would have no URL
   if (!tab.url) {
     pageMode = "unsupported-site";
-    renderUnsupported();
+    setPanel(renderUnsupported());
     return;
   }
   const url = new URL(tab.url);
 
   if (!isSupportedJobSite(url)) {
     pageMode = "unsupported-site";
-    renderUnsupported();
+    setPanel(renderUnsupported());
     return;
   }
 
   if (!detectJobPageSite(url)) {
     pageMode = "supported-site-non-job";
-    renderNotAJobPage();
+    setPanel(renderNotAJobPage());
     return;
   }
 
@@ -105,55 +114,6 @@ async function loadCurrentJob() {
 }
 
 // ── Render States ─────────────────────────────────────────────────────────────
-/**
- *
- * @param {string} activeTab - the tab that should be active
- * @returns the HTML text of the tabs, with the correct activeTab.
- */
-function renderTabs(activeTab) {
-  return `
-    <div class="tabs">
-      <div class="tab ${activeTab === "snap" ? "active" : ""}"
-           data-action="switch-tab" data-tab="snap">
-        Snap
-      </div>
-      <div class="tab ${activeTab === "settings" ? "active" : ""}"
-           data-action="switch-tab" data-tab="settings">
-        Settings
-      </div>
-    </div>
-  `;
-}
-
-function renderUnsupported() {
-  setPanel(
-    renderTabs("snap") +
-      `
-    <div class="unsupported">
-      <div class="unsupported-icon">🔍</div>
-      <h3>Not a supported job site</h3>
-      <p>Navigate to a job listing on one of these sites to use Linked, Indeed!:</p>
-      <div class="supported-sites">
-        ${Object.entries(SITE_LABELS)
-          .map(([, label]) => `<span class="site-chip">${label}</span>`)
-          .join("")}
-      </div>
-    </div>
-  `,
-  );
-}
-
-function renderNotAJobPage() {
-  setPanel(
-    renderTabs("snap") +
-      `
-    <div class="unsupported">
-      <h3>Please open a job post directly</h3>
-      <p>Happy Job Applying! From a listings page, Ctrl/Cmd-click the job or right-click and open it in a new tab.</p>
-    </div>
-  `,
-  );
-}
 
 /**
  * Render the main "Snap" tab with job info and actions, based on the `jobInfo` object
@@ -164,12 +124,12 @@ function renderNotAJobPage() {
 function renderSnapTab() {
   if (!jobInfo) {
     if (pageMode === "unsupported-site") {
-      renderUnsupported();
+      setPanel(renderUnsupported());
       return;
     }
 
     if (pageMode === "supported-site-non-job") {
-      renderNotAJobPage();
+      setPanel(renderNotAJobPage());
       return;
     }
 
@@ -179,19 +139,7 @@ function renderSnapTab() {
      * if any.
      */
 
-    setPanel(
-      renderTabs("snap") +
-        `
-    <div class="errorunknown">
-      <h3>Error please reload extension</h3>
-      <div class="supported-sites">
-        ${Object.entries(SITE_LABELS)
-          .map(([, label]) => `<span class="site-chip">${label}</span>`)
-          .join("")}
-      </div>
-    </div>
-  `,
-    );
+    setPanel(renderUnknownError());
     return;
   }
 
@@ -199,6 +147,7 @@ function renderSnapTab() {
   const label = SITE_LABELS[site] || site;
 
   const locationHTML = editableMetaField(
+    editingField,
     "location",
     location,
     "Location",
@@ -207,6 +156,7 @@ function renderSnapTab() {
   );
 
   const salaryHTML = editableMetaField(
+    editingField,
     "salary",
     salary,
     "Salary",
@@ -218,8 +168,8 @@ function renderSnapTab() {
     <div id="snapView">
       <div class="job-card">
         <div class="site-badge">${escHTML(label)}</div>
-        ${editableTextField("title", title, "Job Title Unknown", "job-title")}
-        ${editableTextField("company", company, "Company Unknown", "job-company")}
+        ${editableTextField(editingField, "title", title, "Job Title Unknown", "job-title")}
+        ${editableTextField(editingField, "company", company, "Company Unknown", "job-company")}
         <div class="job-meta">
           ${locationHTML}
           ${salaryHTML}
@@ -397,67 +347,6 @@ function handlePanelClick(event) {
   }
 }
 
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2000);
-}
-
-function editableTextField(field, value, placeholder, className) {
-  if (editingField === field) {
-    return `
-      <div class="editable-field text-editing ${className}">
-        <input class="field-input" data-edit-field="${field}" value="${escHTML(value || "")}" placeholder="${escHTML(placeholder)}" />
-        ${saveFieldButton(field)}
-      </div>
-    `;
-  }
-
-  return `
-    <div class="editable-field ${className}">
-      <span class="editable-value">${escHTML(value || placeholder)}</span>
-      ${editFieldButton(field)}
-    </div>
-  `;
-}
-
-function editableMetaField(field, value, placeholder, iconHTML) {
-  if (editingField === field) {
-    return `
-      <div class="meta-item editable-field meta-editing">
-        ${iconHTML}
-        <input class="field-input" data-edit-field="${field}" value="${escHTML(value || "")}" placeholder="${escHTML(placeholder)}" />
-        ${saveFieldButton(field)}
-      </div>
-    `;
-  }
-
-  return `
-    <div class="meta-item editable-field">
-      ${iconHTML}
-      <span class="editable-value">${escHTML(value || placeholder)}</span>
-      ${editFieldButton(field)}
-    </div>
-  `;
-}
-
-function editFieldButton(field) {
-  return `
-    <button class="field-edit-btn" type="button" data-action="edit-field" data-field="${field}" aria-label="Edit ${escHTML(field)}">
-      Edit
-    </button>
-  `;
-}
-
-function saveFieldButton(field) {
-  return `
-    <button class="field-save-btn" type="button" data-action="save-field" data-field="${field}" aria-label="Save ${escHTML(field)}" title="Done">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-    </button>
-  `;
-}
-
 function handlePanelKeydown(event) {
   const input = event.target.closest("[data-edit-field]");
   if (!input) return;
@@ -493,15 +382,6 @@ function saveEditedField(field) {
   showToast("Field updated");
 }
 
-function escHTML(str) {
-  if (str === null || str === undefined) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 // --- Settings / Excel helpers ---
 
 function copyExcel() {
@@ -535,16 +415,6 @@ function copyExcel() {
   const row = excelColumns.map((k, i) => mapField(k, i)).join("\t");
   copyText(row);
   showToast("Copied Excel row to clipboard!");
-}
-
-function formatDate(d, fmt) {
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const yyyy = String(d.getFullYear());
-  if (fmt === "DD/MM/YYYY") return `${dd}/${mm}/${yyyy}`;
-  if (fmt === "YYYY-MM-DD") return `${yyyy}-${mm}-${dd}`;
-  // default MM/DD/YYYY
-  return `${mm}/${dd}/${yyyy}`;
 }
 
 function handlePanelChange(e) {
