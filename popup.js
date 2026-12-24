@@ -236,20 +236,30 @@ function renderSettingsTab() {
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 
-function copyURL() {
+async function copyURL() {
   if (!jobInfo) return;
   const toCopy =
     jobInfo.cleanUrl && jobInfo.cleanUrl.length ? jobInfo.cleanUrl : "";
-  copyText(toCopy);
-  const btn = document.getElementById("copyBtn");
-  if (btn) {
-    btn.textContent = "Copied!";
-    btn.classList.add("copied");
+  try {
+    await copyText(toCopy);
+    const btn = document.getElementById("copyBtn");
+    if (btn) {
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+    }
+  } catch (error) {
+    console.error("Failed to copy job URL:", error);
+    const btn = document.getElementById("copyBtn");
+    if (btn) {
+      btn.textContent = "Copy";
+      btn.classList.remove("copied");
+    }
+    showToast("Could not copy URL. Please try again.");
   }
 }
 
-async function copyText(text) {
-  await navigator.clipboard.writeText(text);
+function copyText(text) {
+  return navigator.clipboard.writeText(text);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -373,7 +383,7 @@ function saveEditedField(field) {
 
 // --- Settings / Excel helpers ---
 
-function copyExcel() {
+async function copyExcel() {
   if (!excelColumnsSet) {
     showToast("Set Excel columns in Settings first.");
     return;
@@ -402,8 +412,13 @@ function copyExcel() {
   };
 
   const row = excelColumns.map((k, i) => mapField(k, i)).join("\t");
-  copyText(row);
-  showToast("Copied Excel row to clipboard!");
+  try {
+    await copyText(row);
+    showToast("Copied Excel row to clipboard!");
+  } catch (error) {
+    console.error("Failed to copy Excel row:", error);
+    showToast("Could not copy Excel row. Please try again.");
+  }
 }
 
 function handlePanelChange(e) {
