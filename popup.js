@@ -75,8 +75,6 @@ async function loadCurrentJob() {
     return;
   }
 
-  let initialized = false;
-
   /**
    * Send a message to content script and check for initialization.
    * If initialized, it will skip re-executing the scripts.
@@ -84,7 +82,7 @@ async function loadCurrentJob() {
    */
 
   try {
-    initialized = await chrome.tabs.sendMessage(currentTab.id, {
+    await chrome.tabs.sendMessage(currentTab.id, {
       action: "getInitialized",
     });
   } catch (e) {
