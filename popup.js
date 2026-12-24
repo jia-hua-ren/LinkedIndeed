@@ -16,6 +16,8 @@ let excelColumnsSet = false;
 let pageMode = "unknown";
 let editingField = null;
 
+let currentTab = null;
+
 const DEFAULT_COLUMNS = ["company", "blank", "title", "salary", "cleanUrl"];
 
 const COLUMN_OPTIONS = [
@@ -48,15 +50,18 @@ document.addEventListener("DOMContentLoaded", async () => {
  * either request job info from the content script or render a helpful panel.
  */
 async function loadCurrentJob() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  [currentTab] = await chrome.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
 
   // catch chrome newtab which would have no URL
-  if (!tab.url) {
+  if (!currentTab.url) {
     pageMode = "unsupported-site";
     setPanel(renderUnsupported());
     return;
   }
-  const url = new URL(tab.url);
+  const url = new URL(currentTab.url);
 
   if (!isSupportedJobSite(url)) {
     pageMode = "unsupported-site";
@@ -79,12 +84,12 @@ async function loadCurrentJob() {
    */
 
   try {
-    initialized = await chrome.tabs.sendMessage(tab.id, {
+    initialized = await chrome.tabs.sendMessage(currentTab.id, {
       action: "getInitialized",
     });
   } catch (e) {
     await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: currentTab.id },
       files: [
         "urlUtils.js",
         "jobsites/JobScraper.js",
@@ -98,7 +103,7 @@ async function loadCurrentJob() {
     });
   }
 
-  jobInfo = await chrome.tabs.sendMessage(tab.id, {
+  jobInfo = await chrome.tabs.sendMessage(currentTab.id, {
     action: "getJobInfo",
   });
 
@@ -367,15 +372,13 @@ function saveEditedField(field) {
   jobInfo[field] = input.value.trim();
   editingField = null;
 
-  chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-    if (tab) {
-      chrome.tabs.sendMessage(tab.id, {
-        action: "updateJobInfo",
-        field,
-        value: jobInfo[field],
-      });
-    }
-  });
+  if (currentTab?.id) {
+    chrome.tabs.sendMessage(currentTab.id, {
+      action: "updateJobInfo",
+      field,
+      value: jobInfo[field],
+    });
+  }
 
   renderSnapTab();
   showToast("Field updated");
