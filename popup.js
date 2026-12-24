@@ -255,10 +255,8 @@ function copyURL() {
   }
 }
 
-function copyText(text) {
-  navigator.clipboard
-    .writeText(text)
-    .then(() => showToast("Copied to clipboard!"));
+async function copyText(text) {
+  await navigator.clipboard.writeText(text);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
