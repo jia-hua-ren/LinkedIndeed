@@ -1,6 +1,14 @@
+let toastTimer = null;
+
 export function showToast(msg) {
   const t = document.getElementById("toast");
+  if (!t) return;
+
+  if (toastTimer) clearTimeout(toastTimer);
   t.textContent = msg;
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2000);
+  toastTimer = setTimeout(() => {
+    t.classList.remove("show");
+    toastTimer = null;
+  }, 2000);
 }

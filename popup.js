@@ -25,8 +25,7 @@ async function initialize() {
   bindEvents();
 
   try {
-    await loadSettings(state);
-    await loadJob();
+    await Promise.all([loadSettings(state), loadJob()]);
   } catch (error) {
     console.error("Failed to initialize popup:", error);
     showToast("Something went wrong while loading the popup.");
