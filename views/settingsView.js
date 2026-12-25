@@ -1,7 +1,6 @@
 export function renderSettingsView({
   excelColumns,
   defaultColumns,
-  dateFormats,
   columnOptions,
   dateFormatOptions,
 }) {
@@ -9,8 +8,12 @@ export function renderSettingsView({
 
   const rowsHTML = columns
     .map((column, index) => {
-      const isDate = column === "date";
-      const currentFormat = dateFormats[index] || "MM/DD/YYYY";
+      const type =
+        typeof column === "string" ? column : column?.type || "blank";
+      const isDate = type === "date";
+      const currentFormat =
+        (typeof column === "object" && column !== null && column.format) ||
+        "MM/DD/YYYY";
 
       const moreButtonHTML = isDate
         ? `<button class="icon-btn more" data-action="toggle-date-more" data-index="${index}" style="margin-left:6px;">more...</button>`
@@ -40,7 +43,7 @@ export function renderSettingsView({
                 ${columnOptions
                   .map(
                     (option) =>
-                      `<option value="${option.val}" ${option.val === column ? "selected" : ""}>${option.label}</option>`,
+                      `<option value="${option.val}" ${option.val === type ? "selected" : ""}>${option.label}</option>`,
                   )
                   .join("")}
               </select>

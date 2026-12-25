@@ -13,12 +13,34 @@ export function loadSettings(state) {
         const storedColumns = Array.isArray(result.excelColumns)
           ? result.excelColumns
           : [];
+        const legacyDateFormats =
+          result.dateFormats && typeof result.dateFormats === "object"
+            ? result.dateFormats
+            : {};
+        const validColumnTypes = new Set(
+          state.columnOptions.map((option) => option.val),
+        );
+        const validDateFormats = new Set(
+          state.dateFormatOptions.map((option) => option.val),
+        );
 
-        state.excelColumns = storedColumns.length
-          ? storedColumns
-          : DEFAULT_COLUMNS.slice();
+        state.excelColumns = (
+          storedColumns.length ? storedColumns : DEFAULT_COLUMNS
+        ).map((column, index) => {
+          const type = typeof column === "string" ? column : column?.type;
+          const normalizedType = validColumnTypes.has(type) ? type : "blank";
+          if (normalizedType !== "date") return { type: normalizedType };
+
+          const format =
+            typeof column === "object" && column !== null
+              ? column.format
+              : legacyDateFormats[index];
+          return {
+            type: normalizedType,
+            format: validDateFormats.has(format) ? format : "MM/DD/YYYY",
+          };
+        });
         state.excelColumnsSet = Boolean(result.excelColumnsSet);
-        state.dateFormats = result.dateFormats || {};
         resolve();
       },
     );
@@ -31,7 +53,7 @@ export function saveSettings(state) {
       {
         excelColumns: state.excelColumns,
         excelColumnsSet: true,
-        dateFormats: state.dateFormats,
+        dateFormats: {},
       },
       () => {
         if (chrome.runtime.lastError) {

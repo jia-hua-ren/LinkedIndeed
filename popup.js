@@ -93,7 +93,6 @@ function renderSettingsTab() {
       renderSettingsView({
         excelColumns: state.excelColumns,
         defaultColumns: DEFAULT_COLUMNS,
-        dateFormats: state.dateFormats,
         columnOptions: state.columnOptions,
         dateFormatOptions: state.dateFormatOptions,
       }),
@@ -130,7 +129,7 @@ async function handleAction(action, actionEl) {
     }
 
     case "add-col":
-      state.excelColumns.push("blank");
+      state.excelColumns.push({ type: "blank" });
       renderSettingsTab();
       break;
 
@@ -181,13 +180,21 @@ function handleChange(event) {
     const index = Number.parseInt(element.dataset.index, 10);
     if (Number.isNaN(index)) return;
 
-    state.excelColumns[index] = element.value;
+    const column = state.excelColumns[index];
+    if (!column) return;
+    column.type = element.value;
+    if (column.type === "date" && !column.format) {
+      column.format = "MM/DD/YYYY";
+    }
     // Re-render so selecting "date" immediately displays its format controls.
     renderSettingsTab();
   } else if (action === "date-format-change") {
     const index = Number.parseInt(element.dataset.index, 10);
     if (!Number.isNaN(index)) {
-      state.dateFormats[index] = element.value;
+      const column = state.excelColumns[index];
+      if (column?.type === "date") {
+        column.format = element.value;
+      }
     }
   }
 }
@@ -235,10 +242,11 @@ async function copyExcel() {
   if (!state.jobInfo) return;
 
   const row = state.excelColumns
-    .map((key, index) => {
+    .map((column) => {
+      const key = column.type;
       if (!key || key === "blank") return "";
       if (key === "date") {
-        const format = state.dateFormats[index] || "MM/DD/YYYY";
+        const format = column.format || "MM/DD/YYYY";
         return formatDate(new Date(), format);
       }
       return state.jobInfo[key] || "";

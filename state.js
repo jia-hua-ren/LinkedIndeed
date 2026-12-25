@@ -8,8 +8,6 @@ export const state = {
   pageMode: "unknown",
   editingField: null,
   currentTab: null,
-  dateFormats: {},
-
   columnOptions: [
     { val: "company", label: "Company" },
     { val: "title", label: "Role / Title" },
