@@ -3,6 +3,9 @@
 class AshbyScraper extends JobScraper {
   constructor(document, url) {
     super(document, url);
+    this.leftPane = this.document.querySelector(
+      ".ashby-job-posting-left-pane",
+    );
   }
 
   cleanURL() {
@@ -25,28 +28,25 @@ class AshbyScraper extends JobScraper {
   }
 
   getSalary() {
-    const leftPane = this.document.querySelector(
-      ".ashby-job-posting-left-pane",
-    );
-    if (!leftPane) return "";
+    if (!this.leftPane) return "";
 
-    const heading = [...leftPane.querySelectorAll("h2")].find(
-      (h2) => h2.innerText.trim().toLowerCase() === "compensation",
-    );
-    return heading?.parentElement?.querySelector("ul")?.innerText.trim() || "";
+    for (const heading of this.leftPane.querySelectorAll("h2")) {
+      if (heading.innerText.trim().toLowerCase() === "compensation") {
+        return heading.parentElement?.querySelector("ul")?.innerText.trim() || "";
+      }
+    }
+    return "";
   }
 
   getLocation() {
-    const leftPane = this.document.querySelector(
-      ".ashby-job-posting-left-pane",
-    );
-    if (!leftPane) return "";
+    if (!this.leftPane) return "";
 
-    const heading = [...leftPane.querySelectorAll("h2")].find(
-      (h2) => h2.innerText.trim().toLowerCase() === "location",
-    );
-
-    return heading?.parentElement?.querySelector("p")?.innerText.trim() || "";
+    for (const heading of this.leftPane.querySelectorAll("h2")) {
+      if (heading.innerText.trim().toLowerCase() === "location") {
+        return heading.parentElement?.querySelector("p")?.innerText.trim() || "";
+      }
+    }
+    return "";
   }
 
   extractCompanyFromURL() {

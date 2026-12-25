@@ -37,7 +37,7 @@
     if (msg.action === "getInitialized") {
       sendResponse(window.linkedIndeedInitialized);
     } else if (msg.action === "getJobInfo") {
-      const info = jobScraper.getJobInfo();
+      const info = jobScraper?.getJobInfo?.() || {};
       sendResponse({ ...info, ...editedJobFields });
     } else if (
       msg.action === "updateJobInfo" &&

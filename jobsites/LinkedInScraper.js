@@ -9,6 +9,7 @@
 class LinkedInScraper extends JobScraper {
   constructor(document, url) {
     super(document, url);
+    this.titleAndCompany = null;
   }
 
   cleanURL() {
@@ -43,22 +44,19 @@ class LinkedInScraper extends JobScraper {
    * don't contain the salary.
    */
   getSalary() {
-    const currentRawUrl = location.href;
-    const salaryLinks = [
-      ...this.document.querySelectorAll(
-        `a[href="${currentRawUrl}"][aria-disabled="false"]`,
-      ),
-    ].filter((link) => {
-      console.log(link);
-      const text = link?.innerText?.trim();
-      return text && /\d/.test(text);
-    });
-
-    if (!salaryLinks.length) return "";
-
-    // checked for null, safe to do this operation
-    const text = salaryLinks[0].innerText?.trim();
-    return text || "";
+    const currentRawUrl = this.url.href;
+    for (const link of this.document.querySelectorAll(
+      'a[aria-disabled="false"][href]',
+    )) {
+      const href = link.getAttribute("href");
+      if (
+        (href === currentRawUrl || href === this.url.pathname) &&
+        /\d/.test(link.innerText?.trim() || "")
+      ) {
+        return link.innerText.trim();
+      }
+    }
+    return "";
   }
 
   /** after doing light testing, the p that matches the description is the 5th one,
@@ -66,21 +64,18 @@ class LinkedInScraper extends JobScraper {
    * this can be removed so it can search all.
    */
   getLocation() {
-    const p = [...this.document.querySelectorAll("p")]
-      .slice(0, 10)
-      .find(
-        (paragraph) =>
-          paragraph.children.length > 0 &&
-          [...paragraph.children].every((child) => child.tagName === "SPAN"),
-      );
+    let checked = 0;
+    for (const paragraph of this.document.querySelectorAll("p")) {
+      if (checked++ >= 10) break;
 
-    if (!p) return "";
-
-    const firstSpan = p.querySelector("span");
-    if (!firstSpan) return "";
-    // checked for null, safe to do this operation
-    const text = firstSpan.innerText?.trim();
-    return text || "";
+      if (
+        paragraph.children.length > 0 &&
+        [...paragraph.children].every((child) => child.tagName === "SPAN")
+      ) {
+        return paragraph.querySelector("span")?.innerText.trim() || "";
+      }
+    }
+    return "";
   }
 
   /** The specific job site's title will always be a form of Job Title | Company Name | LinkedIn.
@@ -88,24 +83,29 @@ class LinkedInScraper extends JobScraper {
    */
 
   extractTitleAndCompanyFromTitleTag() {
+    if (this.titleAndCompany) return this.titleAndCompany;
+
     const parts = (this.document.title || "")
       .split("|")
       .map((part) => part.trim())
       .filter(Boolean);
 
     if (parts.length < 3) {
-      return { title: "", company: "" };
+      this.titleAndCompany = { title: "", company: "" };
+      return this.titleAndCompany;
     }
 
     const lastPart = parts[parts.length - 1];
     if (lastPart !== "LinkedIn") {
-      return { title: "", company: "" };
+      this.titleAndCompany = { title: "", company: "" };
+      return this.titleAndCompany;
     }
 
-    return {
+    this.titleAndCompany = {
       title: parts[0] || "",
       company: parts[1] || "",
     };
+    return this.titleAndCompany;
   }
 
   /** Fallback in case webpage <title> is not present or doesn't match the format,
